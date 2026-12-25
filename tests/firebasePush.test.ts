@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parsePushData, notificationOptions, REMINDER_TAG_PREFIX } from '../src/services/firebase/pushPayload.ts';
+import { parsePushData, notificationOptions, REMINDER_TAG_PREFIX, GREETING_TAG_PREFIX, isLittleCarePushTag } from '../src/services/firebase/pushPayload.ts';
 import { requireFirebaseConfig } from '../src/services/firebase/config.ts';
+import { morningGreetingData, MORNING_GREETING_TITLE, MORNING_GREETING_BODY } from '../supabase/functions/_shared/morning-greeting.ts';
 
 const now=Date.parse('2026-12-25T09:00:00Z');
 const raw={app:'little-care',version:'1',job_id:'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',kind:'initial',
@@ -38,4 +39,39 @@ test('malformed, expired or unrecognized push data never becomes a notification'
     {...raw,job_id:'https://external.example'}, {...raw,action_token:'bad'},
     {...raw,expires_at:new Date(now).toISOString()}, {...raw,expires_at:new Date(now+32*60_000).toISOString()},
     {...raw,body:'a'.repeat(251)}]) assert.equal(parsePushData(value,now),null);
+});
+
+test('8 AM server greeting renders a personal notification without medication actions or credentials',()=>{
+  const morning=Date.parse('2026-12-25T02:30:00Z');
+  const expiry=new Date(morning+5*60_000).toISOString();
+  const greeting=morningGreetingData(raw.job_id,expiry,morning);
+  assert.ok(greeting);
+  assert.equal(greeting.title,'Good morning, Lakshu \u2600\uFE0F');
+  assert.equal(greeting.body,MORNING_GREETING_BODY);
+  assert.match(greeting.body,/Uth jao/);
+  assert.ok(!('action_token' in greeting));
+  const parsed=parsePushData(greeting,morning);
+  assert.ok(parsed);
+  assert.equal(parsed.kind,'morning-greeting');
+  assert.equal(parsed.title,MORNING_GREETING_TITLE);
+  const options=notificationOptions(parsed);
+  assert.equal(options.tag,GREETING_TAG_PREFIX+raw.job_id);
+  assert.deepEqual(options.actions,[]);
+  assert.deepEqual(options.data,{expiresAt:expiry});
+  assert.equal(isLittleCarePushTag(options.tag),true);
+  assert.equal(isLittleCarePushTag(REMINDER_TAG_PREFIX+raw.job_id),true);
+  assert.equal(isLittleCarePushTag('other-app'),false);
+});
+
+test('greeting expires within five minutes and cannot carry a medicine action token',()=>{
+  const morning=Date.parse('2026-12-25T02:30:00Z');
+  const expiry=new Date(morning+5*60_000).toISOString();
+  const greeting=morningGreetingData(raw.job_id,expiry,morning);
+  assert.ok(greeting);
+  assert.equal(parsePushData(greeting,morning+5*60_000),null);
+  assert.equal(parsePushData({...greeting,action_token:'a'.repeat(64)},morning),null);
+  assert.equal(parsePushData({...greeting,expires_at:new Date(morning+6*60_000).toISOString()},morning),null);
+  assert.equal(morningGreetingData(raw.job_id,expiry,morning+5*60_000),null);
+  assert.equal(morningGreetingData('invalid',expiry,morning),null);
+  assert.equal(morningGreetingData(raw.job_id,new Date(morning+6*60_000).toISOString(),morning),null);
 });

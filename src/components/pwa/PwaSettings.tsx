@@ -34,7 +34,7 @@ export function PwaSettings({ pwa, onClose, notificationsEnabled, preferenceBusy
             <span className="notification-switch-copy"><strong id="reminders-heading">Medicine notifications</strong><span>{notificationsEnabled ? 'On' : 'Paused'}</span></span>
             <span className="notification-switch-track" data-on={notificationsEnabled} aria-hidden="true"><span /></span>
           </button>
-          <p id="notification-preference-description" className="pwa-detail">{notificationsEnabled ? (cloud ? 'Medicine reminders are enabled. Connect this device below to receive them.' : 'Reminders are active. Pause them whenever you need a little quiet.') : 'Reminders are paused. Your schedule and Taken actions still work. Turn them back on for future reminders.'}</p>
+          <p id="notification-preference-description" className="pwa-detail">{notificationsEnabled ? (cloud ? 'Medicine reminders and the daily 8 AM good morning greeting are on. Connect this device below to receive them.' : 'Reminders are active. Pause them whenever you need a little quiet.') : (cloud ? 'Medicine reminders and the good morning greeting are paused. Your schedule and Taken actions still work.' : 'Reminders are paused. Your schedule and Taken actions still work. Turn them back on for future reminders.')}</p>
           {preferenceError && <p className="field-error" role="alert">{preferenceError}</p>}
         </section>
         {simulator ? <p className="pwa-detail simulator-preference-note">This setting applies only to the isolated simulator.</p> : <>

@@ -3,7 +3,7 @@ import { getMessaging, onBackgroundMessage } from 'firebase/messaging/sw';
 import { requireFirebaseConfig } from '../services/firebase/config';
 import { requireSupabaseConfig } from '../services/supabase/config';
 import { displayPush } from '../services/firebase/displayPush';
-import { REMINDER_TAG_PREFIX } from '../services/firebase/pushPayload';
+import { isLittleCarePushTag, REMINDER_TAG_PREFIX } from '../services/firebase/pushPayload';
 
 interface WorkerClient { url:string; focus():Promise<unknown>; postMessage(data:unknown):void }
 interface ClickEvent { notification:Notification; action:string; waitUntil(promise:Promise<unknown>):void; stopImmediatePropagation():void }
@@ -27,11 +27,11 @@ async function openHome() {
 
 // Register before getMessaging so Firebase's default click listener cannot override our safe actions.
 worker.addEventListener('notificationclick',event=>{
-  if(!event.notification.tag.startsWith(REMINDER_TAG_PREFIX)) return;
+  if(!isLittleCarePushTag(event.notification.tag)) return;
   event.stopImmediatePropagation();
   event.notification.close();
   event.waitUntil((async()=>{
-    if(event.action==='taken'||event.action==='snooze'){
+    if(event.notification.tag.startsWith(REMINDER_TAG_PREFIX)&&(event.action==='taken'||event.action==='snooze')){
       const data=event.notification.data as {token?:unknown;expiresAt?:unknown}|null;
       if(data&&typeof data.token==='string'&&/^[a-f0-9]{64}$/.test(data.token)&&typeof data.expiresAt==='string'&&Date.parse(data.expiresAt)>Date.now()){
         try{

@@ -1,5 +1,5 @@
 import { isPushAllowed } from './deviceConsent.ts';
-import { notificationOptions, parsePushData, REMINDER_TAG_PREFIX } from './pushPayload.ts';
+import { notificationOptions, parsePushData, isLittleCarePushTag } from './pushPayload.ts';
 
 export async function displayPush(registration:ServiceWorkerRegistration, value:unknown) {
   const payload=parsePushData(value);
@@ -15,7 +15,7 @@ export async function closePushNotifications(registration?:ServiceWorkerRegistra
     const reg=registration??await navigator.serviceWorker.getRegistration('/');
     if(!reg) return;
     const notifications=await reg.getNotifications();
-    notifications.filter(n=>n.tag.startsWith(REMINDER_TAG_PREFIX)).forEach(n=>n.close());
+    notifications.filter(n=>isLittleCarePushTag(n.tag)).forEach(n=>n.close());
   } catch { /* Already delivered OS notifications may not be available. */ }
 }
 

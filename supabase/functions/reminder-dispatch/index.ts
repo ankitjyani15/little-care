@@ -1,5 +1,6 @@
 import { equalSecret, json, requiredEnv, rpc } from '../_shared/runtime.ts';
 import { fcmCredential, sendPush } from '../_shared/fcm.ts';
+import { morningGreetingData } from '../_shared/morning-greeting.ts';
 
 type Claim = { deliveryId: string; jobId: string; fid: string; kind: 'initial'|'follow-up'|'snooze'; actionToken: string; expiresAt: string };
 function validClaim(value: unknown): value is Claim {
@@ -41,6 +42,26 @@ Deno.serve(async request=>{
       await rpc('lc_finish_push',{p_delivery_id:candidate.deliveryId,p_outcome:outcome.outcome,p_retry_seconds:outcome.retrySeconds??60});
       if(outcome.outcome==='accepted') accepted++;
     }
-    return json({processed,accepted});
+    // Greetings are independent of medicine jobs. Existing medicine delivery
+    // takes priority, and the same cron invokes this even with no medicine due.
+    let greetingsProcessed=0, greetingsAccepted=0;
+    while(greetingsProcessed<10 && Date.now()-started<45_000) {
+      const candidate=await rpc('lc_claim_morning_greeting');
+      if(candidate===null) break;
+      const greetingId=(candidate as {greetingId?:unknown}).greetingId;
+      if(typeof greetingId!=='string'||!/^[a-f0-9-]{36}$/.test(greetingId)) throw new Error('Unexpected greeting claim.');
+      greetingsProcessed++;
+      const authorization=await rpc('lc_authorize_morning_greeting',{p_greeting_id:greetingId}) as {fid?:unknown;expiresAt?:unknown}|null;
+      if(!authorization) continue;
+      const data=typeof authorization.expiresAt==='string'?morningGreetingData(greetingId,authorization.expiresAt):null;
+      if(!data||typeof authorization.fid!=='string'||!/^[A-Za-z0-9_-]{22}$/.test(authorization.fid)) {
+        await rpc('lc_finish_morning_greeting',{p_greeting_id:greetingId,p_outcome:'rejected'});
+        continue;
+      }
+      const outcome=await sendPush(credential,authorization.fid,data);
+      await rpc('lc_finish_morning_greeting',{p_greeting_id:greetingId,p_outcome:outcome.outcome});
+      if(outcome.outcome==='accepted') greetingsAccepted++;
+    }
+    return json({processed,accepted,greetingsProcessed,greetingsAccepted});
   } catch { return json({error:'Reminder dispatch unavailable'},503); }
 });
