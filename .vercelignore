@@ -1,0 +1,25 @@
+# Only static frontend source is deployed through Vercel.
+# Supabase backend, local secrets and private dev artifacts stay out.
+.env
+.env.*
+*.local
+**/*firebase-adminsdk*.json
+**/service-account*.json
+**/firebase-service-account*.json
+supabase/
+docs/
+tests/
+.visual-checks/
+coverage/
+dist/
+node_modules/
+.vercel/
+.git/
+*.tsbuildinfo
+**/*service_account*.json
+**/*service-account*.json
+**/*credentials*.json
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx

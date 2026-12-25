@@ -1,0 +1,42 @@
+{
+  "name": "little-care",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build && node scripts/build-pwa.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "node --test tests/*.test.ts",
+    "supabase:check": "node --env-file-if-exists=.env.local scripts/check-supabase.mjs",
+    "supabase:check-reminders": "node --env-file-if-exists=.env.local scripts/check-reminder-endpoints.mjs",
+    "vercel:env": "node scripts/sync-vercel-env.mjs",
+    "build:vercel": "node scripts/validate-vercel-env.mjs && npm run build",
+    "vercel:check": "node scripts/check-vercel-deployment.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0",
+    "firebase": "13.5.1",
+    "lucide-react": "0.575.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.3",
+    "@tailwindcss/vite": "4.2.1",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.4",
+    "eslint": "9.39.3",
+    "eslint-plugin-react-hooks": "7.0.1",
+    "tailwindcss": "4.2.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.60.1",
+    "vite": "7.3.1"
+  }
+}

@@ -1,0 +1,27 @@
+node_modules/
+dist/
+coverage/
+.visual-checks/
+*.local
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.DS_Store
+
+# Do not commit provider service credentials or local deployment linkage.
+**/*firebase-adminsdk*.json
+**/service-account*.json
+**/firebase-service-account*.json
+supabase/.temp/
+supabase/.branches/
+.vercel/
+
+# Extra credential-file safeguards (service-account keys stay outside the repo).
+**/*service_account*.json
+**/*service-account*.json
+**/*credentials*.json
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx

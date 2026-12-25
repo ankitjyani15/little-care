@@ -1,0 +1,7 @@
+project_id = "little-care"
+
+[functions.reminder-dispatch]
+verify_jwt = false
+
+[functions.notification-action]
+verify_jwt = false
