@@ -32,5 +32,13 @@ test('Vercel deployment uses cloud build guard, static dist and a noncached root
   assert.equal(vercel.outputDirectory,'dist');
   assert.ok(vercel.headers.find((route:{source:string})=>route.source==='/sw.js').headers.some((entry:{key:string;value:string})=>entry.key==='Cache-Control'&&entry.value.includes('no-store')));
   const ignore=readFileSync(new URL('../.vercelignore',import.meta.url),'utf8');
-  for(const path of ['.env','.env.*','supabase/','**/*firebase-adminsdk*.json']) assert.ok(ignore.split(/\r?\n/).includes(path));
+  for(const path of ['.env','.env.*','/supabase/','**/*firebase-adminsdk*.json']) assert.ok(ignore.split(/\r?\n/).includes(path));
+});
+
+test('Vercel excludes only the root Supabase backend, not frontend Supabase services',()=>{
+  const rules=readFileSync(new URL('../.vercelignore',import.meta.url),'utf8').split(/\r?\n/).map(rule=>rule.trim());
+  assert.ok(rules.includes('/supabase/'));
+  for(const rule of ['supabase','supabase/','**/supabase','**/supabase/','**/supabase/**','src/services/supabase','src/services/supabase/']) {
+    assert.ok(!rules.includes(rule),`Deployment must not exclude frontend Supabase code: ${rule}`);
+  }
 });

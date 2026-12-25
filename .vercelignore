@@ -6,7 +6,8 @@
 **/*firebase-adminsdk*.json
 **/service-account*.json
 **/firebase-service-account*.json
-supabase/
+# Root backend only: retain src/services/supabase/ in the frontend build.
+/supabase/
 docs/
 tests/
 .visual-checks/
